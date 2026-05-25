@@ -26,9 +26,9 @@ class DatabaseSeeder extends Seeder
 
         // 2. Data Kategori: Barang, Orang, Hewan
         $categories = [
-            ['name' => 'Barang', 'slug' => 'barang', 'icon_path' => 'icons/box.png'],
-            ['name' => 'Orang', 'slug' => 'orang', 'icon_path' => 'icons/user.png'],
-            ['name' => 'Hewan', 'slug' => 'hewan', 'icon_path' => 'icons/pet.png'],
+            ['name' => 'Barang', 'slug' => 'barang', 'icon_path' => 'https://img.icons8.com/fluency/96/box.png'],
+            ['name' => 'Orang', 'slug' => 'orang', 'icon_path' => 'https://img.icons8.com/fluency/96/user-male-circle.png'],
+            ['name' => 'Hewan', 'slug' => 'hewan', 'icon_path' => 'https://img.icons8.com/fluency/96/dog.png'],
         ];
 
         foreach ($categories as $cat) {

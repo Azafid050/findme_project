@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart'; // For kIsWeb
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/report_model.dart';
 import '../models/category_model.dart';
 import '../models/report_update_model.dart';
@@ -243,11 +244,13 @@ class ReportRepository {
       );
       return response.data;
     } on DioException catch (e) {
-      return e.response?.data ?? {'success': false, 'message': 'Gagal mengirim info penampakan'};
+      return e.response?.data ?? {'success': false, 'message': 'Gagal mengirim komentar'};
     }
   }
 
-  Future<Map<String, dynamic>> validateSighting(String token, int updateId, String status) async {
+  Future<Map<String, dynamic>> updateSightingStatus(int updateId, String status) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
     try {
       final response = await _dio.put(
         '/updates/$updateId/status',
@@ -255,20 +258,22 @@ class ReportRepository {
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return response.data;
-    } catch (e) {
-      return {'success': false, 'message': 'Gagal memvalidasi penampakan'};
+    } on DioException catch (e) {
+      return e.response?.data ?? {'success': false, 'message': 'Gagal memvalidasi komentar'};
     }
   }
 
-    Future<Map<String, dynamic>> deleteSighting(String token, int updateId) async {
-      try {
-        final response = await _dio.delete(
-          '/updates/$updateId',
-          options: Options(headers: {'Authorization': 'Bearer $token'}),
-        );
-        return response.data;
-      } on DioException catch (e) {
-        return e.response?.data ?? {'success': false, 'message': 'Gagal menghapus penampakan'};
-      }
+  Future<Map<String, dynamic>> deleteSighting(int updateId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+    try {
+      final response = await _dio.delete(
+        '/updates/$updateId',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.data;
+    } on DioException catch (e) {
+        return e.response?.data ?? {'success': false, 'message': 'Gagal menghapus komentar'};
     }
+  }
 }

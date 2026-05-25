@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
+use Google_Client;
 
 class AuthController extends Controller
 {
@@ -24,11 +25,38 @@ class AuthController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|unique:users',
+            'email' => 'required|string|email',
             'password' => 'required|string|min:8|confirmed',
-            'phone_number' => 'required|string|max:15',
+            'phone_number' => 'required|string|max:15|unique:users,phone_number',
             'fcm_token' => 'nullable|string', 
         ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if ($user) {
+            // Jika user sudah ada dan punya password, berarti memang duplikat
+            if ($user->password) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Email ini sudah terdaftar. Silakan login.'
+                ], 422);
+            }
+
+            // STRATEGI AUTO MERGE: 
+            // Jika user sudah ada (dari Google) tapi belum punya password
+            $user->update([
+                'password' => Hash::make($request->password),
+                'phone_number' => $request->phone_number,
+                'name' => $request->name, // Update nama jika berbeda
+                'fcm_token' => $request->fcm_token ?? $user->fcm_token,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Akun Google Anda berhasil dihubungkan. Silakan verifikasi OTP untuk mengaktifkan No. HP.',
+                'user' => $user, 
+            ], 200);
+        }
 
         // --- START: LOGIC SLUG OTOMATIS ---
         $baseSlug = Str::slug($request->name);
@@ -51,7 +79,6 @@ class AuthController extends Controller
             'is_banned' => false,
         ]);
 
-        // Token dihapus dari sini agar user wajib verifikasi OTP dulu
         return response()->json([
             'success' => true,
             'message' => 'Registrasi Berhasil. Silakan verifikasi akun Anda melalui OTP.',
@@ -94,14 +121,103 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Kredensial benar. Silakan lakukan verifikasi OTP.',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'avatar' => $user->avatar,
-                'phone_number' => $user->phone_number
-            ],
+            'user' => $user,
         ]);
+    }
+
+    /**
+     * Login via Google (Skip OTP)
+     */
+    public function loginGoogle(Request $request)
+    {
+        $request->validate([
+            'id_token' => 'required',
+            'fcm_token' => 'nullable|string',
+        ]);
+
+        try {
+            $client = new Google_Client(['client_id' => env('GOOGLE_WEB_CLIENT_ID')]);
+            $payload = $client->verifyIdToken($request->id_token);
+
+            if (!$payload) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Token Google tidak valid'
+                ], 401);
+            }
+
+            $googleId = $payload['sub'];
+            $email = $payload['email'];
+            $name = $payload['name'];
+            $picture = $payload['picture'] ?? null;
+
+            $user = User::where('email', $email)->first();
+
+            if (!$user) {
+                // Register User Baru via Google
+                $baseSlug = \Illuminate\Support\Str::slug($name);
+                $slug = $baseSlug;
+                $count = User::where('slug', 'LIKE', "{$baseSlug}%")->count();
+                if ($count > 0) {
+                    $slug = $baseSlug . '-' . ($count + 1);
+                }
+
+                $user = User::create([
+                    'name' => $name,
+                    'slug' => $slug,
+                    'email' => $email,
+                    'google_id' => $googleId,
+                    'avatar' => $picture,
+                    'email_verified_at' => now(),
+                    'role' => 'user',
+                    'is_banned' => false,
+                    'password' => null,
+                    'phone_number' => null,
+                ]);
+            } else {
+                // Update google_id dan avatar jika belum ada
+                $updates = [];
+                if (!$user->google_id) {
+                    $updates['google_id'] = $googleId;
+                }
+                
+                // Jika user belum punya avatar atau avatar lamanya bukan URL (mungkin null atau file lokal), 
+                // kita update pakai foto Google yang baru.
+                if (!$user->avatar || !filter_var($user->avatar, FILTER_VALIDATE_URL)) {
+                    $updates['avatar'] = $picture;
+                }
+
+                if (!empty($updates)) {
+                    $user->update($updates);
+                }
+                
+                if ($user->is_banned) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akun Anda ditangguhkan.'
+                    ], 403);
+                }
+            }
+
+            if ($request->has('fcm_token')) {
+                $user->update(['fcm_token' => $request->fcm_token]);
+            }
+
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Login Google Berhasil',
+                'token' => $token,
+                'user' => $user
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal verifikasi token Google: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -137,11 +253,19 @@ class AuthController extends Controller
             Mail::to($user->email)->send(new \App\Mail\OtpMail($otp));
             $msg = 'OTP berhasil dikirim ke Email';
         } else {
+            // Format nomor HP agar diawali 62 (kebutuhan Fonnte)
+            $phone = $user->phone_number;
+            if (str_starts_with($phone, '0')) {
+                $phone = '62' . substr($phone, 1);
+            } elseif (str_starts_with($phone, '+')) {
+                $phone = substr($phone, 1);
+            }
+
             Http::withHeaders([
                 'Authorization' => env('FONNTE_TOKEN'), 
             ])->post('https://api.fonnte.com/send', [
-                'target' => $user->phone_number,
-                'message' => "Kode OTP FindMe kamu: $otp. Berlaku 5 menit.",
+                'target' => $phone,
+                'message' => "Kode OTP FindMe kamu: $otp. Berlaku 5 menit. Jangan bagikan kode ini kepada siapapun.",
             ]);
             $msg = 'OTP berhasil dikirim ke WhatsApp';
         }
@@ -209,7 +333,7 @@ class AuthController extends Controller
 
         $request->validate([
             'name' => 'nullable|string|max:255',
-            'phone_number' => 'nullable|string|max:15',
+            'phone_number' => 'nullable|string|max:15|unique:users,phone_number,' . $user->id,
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048', 
         ]);
 
@@ -284,6 +408,43 @@ class AuthController extends Controller
         return $status === Password::PASSWORD_RESET
             ? response()->json(['success' => true, 'message' => 'Password berhasil diubah.'])
             : response()->json(['success' => false, 'message' => 'Gagal mengubah password (token mungkin expired).'], 400);
+    }
+
+    /**
+     * UBAH KATA SANDI (Sedang Login)
+     */
+    public function changePassword(Request $request)
+    {
+        $request->validate([
+            'old_password' => 'required',
+            'new_password' => 'required|min:8|confirmed',
+        ]);
+
+        $user = Auth::user();
+
+        // Cek jika user login pakai Google (password null)
+        if (is_null($user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda terhubung dengan Google. Silakan kelola sandi melalui akun Google Anda.'
+            ], 422);
+        }
+
+        if (!Hash::check($request->old_password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kata sandi lama tidak sesuai'
+            ], 422);
+        }
+
+        $user->update([
+            'password' => Hash::make($request->new_password)
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kata sandi berhasil diperbarui'
+        ]);
     }
 
     /**

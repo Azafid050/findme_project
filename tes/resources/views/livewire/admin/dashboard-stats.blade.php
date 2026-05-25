@@ -1,5 +1,5 @@
 <div>
-    {{-- Top Loading Bar --}}
+    {{-- Top Loading Bar Progress khusus Livewire --}}
     <style>
         .livewire-progress-bar {
             background: linear-gradient(90deg, #6366f1, #f59e0b, #10b981) !important;
@@ -7,7 +7,7 @@
         }
     </style>
 
-    {{-- Stats Grid --}}
+    {{-- Stats Grid (5 Kolom Modern) --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 mb-8">
         {{-- Total Laporan --}}
         <div class="bg-gradient-to-br from-indigo-500 to-blue-600 p-5 rounded-2xl shadow-lg shadow-indigo-200 flex items-center gap-4 group hover:shadow-xl hover:shadow-indigo-300 transition-all duration-300">
@@ -20,7 +20,7 @@
             </div>
         </div>
 
-        {{-- Pending --}}
+        {{-- Menunggu (Pending) --}}
         <div class="bg-gradient-to-br from-amber-400 to-orange-500 p-5 rounded-2xl shadow-lg shadow-amber-200 flex items-center gap-4 group hover:shadow-xl hover:shadow-amber-300 transition-all duration-300">
             <div class="w-12 h-12 bg-white/20 backdrop-blur-sm text-white rounded-xl flex items-center justify-center relative">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -35,7 +35,7 @@
             </div>
         </div>
 
-        {{-- Finished --}}
+        {{-- Selesai (Finished) --}}
         <div class="bg-gradient-to-br from-emerald-500 to-green-600 p-5 rounded-2xl shadow-lg shadow-emerald-200 flex items-center gap-4 group hover:shadow-xl hover:shadow-emerald-300 transition-all duration-300">
             <div class="w-12 h-12 bg-white/20 backdrop-blur-sm text-white rounded-xl flex items-center justify-center">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -147,10 +147,19 @@
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl overflow-hidden bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center border-2 border-white shadow-sm shrink-0">
                                     @if(isset($report['user']['avatar']) && $report['user']['avatar'])
-                                        <img src="{{ asset('storage/' . $report['user']['avatar']) }}" 
-                                             alt="{{ $report['user']['name'] }}" 
-                                             class="w-full h-full object-cover">
+                                        @if(str_starts_with($report['user']['avatar'], 'http://') || str_starts_with($report['user']['avatar'], 'https://'))
+                                            {{-- Jika dari Google Login --}}
+                                            <img src="{{ $report['user']['avatar'] }}" 
+                                                 alt="{{ $report['user']['name'] }}" 
+                                                 class="w-full h-full object-cover">
+                                        @else
+                                            {{-- Jika dari Storage Lokal --}}
+                                            <img src="{{ asset('storage/' . $report['user']['avatar']) }}" 
+                                                 alt="{{ $report['user']['name'] }}" 
+                                                 class="w-full h-full object-cover">
+                                        @endif
                                     @else
+                                        {{-- Fallback Inisial Nama --}}
                                         <span class="text-white text-xs font-bold uppercase">
                                             {{ substr($report['user']['name'] ?? 'A', 0, 1) }}
                                         </span>
@@ -203,7 +212,7 @@
     let charts = {};
 
     const renderCharts = () => {
-        // Destroy existing charts to prevent duplication
+        // Hancurkan instance chart lama agar tidak bertumpuk/menduplikasi memori saat SPA navigasi
         Object.values(charts).forEach(chart => {
             if (chart && typeof chart.destroy === 'function') {
                 chart.destroy();
@@ -222,7 +231,7 @@
             stroke: { width: 3, curve: 'smooth' }
         };
 
-        // 1. Trend Chart
+        // 1. Trend Chart (Area)
         const trendEl = document.querySelector('#chartTrend');
         if (trendEl) {
             charts.trend = new ApexCharts(trendEl, {
@@ -238,7 +247,7 @@
             charts.trend.render();
         }
 
-        // 2. Success Chart
+        // 2. Success Chart (Donut)
         const successEl = document.querySelector('#chartSuccess');
         if (successEl) {
             charts.success = new ApexCharts(successEl, {
@@ -268,7 +277,7 @@
             charts.success.render();
         }
 
-        // 3. Category Chart
+        // 3. Category Chart (Bar Horizontal)
         const catEl = document.querySelector('#chartCategory');
         if (catEl) {
             charts.category = new ApexCharts(catEl, {
@@ -299,6 +308,7 @@
         }
     };
 
+    // Integrasi dengan Wire Navigate agar chart ke-render ulang pas pindah halaman
     document.addEventListener('livewire:navigated', () => {
         setTimeout(renderCharts, 150); 
     });

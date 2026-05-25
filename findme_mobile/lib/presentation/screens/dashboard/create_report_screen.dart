@@ -8,6 +8,7 @@ import '../../../logic/blocs/report/report_bloc.dart';
 import '../../../logic/blocs/auth/auth_bloc.dart';
 import '../../theme/app_theme.dart';
 import 'location_picker_screen.dart';
+import 'report_success_screen.dart';
 
 class CreateReportScreen extends StatefulWidget {
   const CreateReportScreen({super.key});
@@ -84,12 +85,38 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF4F6F9),
       appBar: AppBar(
-        title: const Text('Buat Laporan Baru'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        toolbarHeight: 80,
+        backgroundColor: const Color(0xFF00D2FF),
         elevation: 0,
+        automaticallyImplyLeading: false,
+        titleSpacing: 20,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+        ),
+        title: SizedBox(
+          height: 30,
+          child: Stack(
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('FindMe', style: TextStyle(color: Color(0x66000000), fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              const Align(
+                alignment: Alignment.center,
+                child: Text('Buat Laporan', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: const Icon(Icons.shortcut, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       body: BlocListener<ReportBloc, ReportState>(
         listenWhen: (previous, current) => 
@@ -100,8 +127,11 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
             _isPopping = true;
             // Beritahu dashboard untuk refresh
             context.read<ReportBloc>().add(FetchReports());
-            // Langsung balik ke dashboard
-            Navigator.of(context).pop();
+            // Pindah ke halaman sukses
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportSuccessScreen()),
+            );
           } else if (state.errorMessage != null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -120,28 +150,36 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildSectionHeader('Info Utama'),
-                const SizedBox(height: 16),
-                _buildCategorySelector(),
-                const SizedBox(height: 20),
                 _buildTypeSelector(),
-                const SizedBox(height: 20),
-                _buildTextField('Judul Laporan *', _titleController, 'Contoh: Dompet Kulit Coklat merk Eiger'),
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
+                
+                _buildSectionHeader('Judul Laporan'),
+                const SizedBox(height: 8),
+                _buildTextField('', _titleController, 'Anak hilang'),
+                const SizedBox(height: 24),
+                
                 _buildSectionHeader('Deskripsi & Lokasi'),
                 const SizedBox(height: 16),
-                _buildTextField('Deskripsi Lengkap *', _descController, 'Ciri-ciri detail...', maxLines: 4),
-                const SizedBox(height: 20),
+                _buildTextField('Deskripsi lengkap', _descController, 'anak laki laki umur 10 tahun...', maxLines: 4),
+                const SizedBox(height: 16),
                 _buildLocationPicker(),
-                const SizedBox(height: 30),
-                _buildSectionHeader('Foto-Foto'),
+                const SizedBox(height: 24),
+                
+                _buildSectionHeader('Kategori Laporan'),
+                const SizedBox(height: 16),
+                _buildCategorySelector(),
+                const SizedBox(height: 24),
+                
+                _buildSectionHeader('Foto-foto'),
                 const SizedBox(height: 16),
                 _buildImageUploadSection(),
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
+                
                 _buildSectionHeader('Status & Submit'),
                 const SizedBox(height: 16),
                 _buildStatusInfo(),
                 const SizedBox(height: 30),
+                
                 SizedBox(
                   width: double.infinity,
                   height: 55,
@@ -149,8 +187,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                     builder: (context, state) {
                       return ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.secondaryColor,
+                          backgroundColor: const Color(0xFF4C4DFF),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                          elevation: 0,
                         ),
                         onPressed: state.isCreateLoading ? null : _submit,
                         child: state.isCreateLoading
@@ -172,7 +211,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   Widget _buildSectionHeader(String title) {
     return Text(
       title,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40)),
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40)),
     );
   }
 
@@ -181,34 +220,31 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
       builder: (context, state) {
         final categories = state.categories;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Kategori Laporan *', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (state.isCategoriesLoading && categories.isEmpty)
-              const Center(child: CircularProgressIndicator())
-            else
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: categories.map((cat) {
-                    bool isSelected = _selectedCategoryId == cat.id;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: ChoiceChip(
-                        label: Text(cat.name),
-                        selected: isSelected,
-                        onSelected: (val) => setState(() => _selectedCategoryId = cat.id),
-                        selectedColor: const Color(0xFFE0F7FA),
-                        backgroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: isSelected ? const Color(0xFF00CCFF) : Colors.grey[300]!)),
-                      ),
-                    );
-                  }).toList(),
+        if (state.isCategoriesLoading && categories.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: categories.map((cat) {
+              bool isSelected = _selectedCategoryId == cat.id;
+              return Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: ChoiceChip(
+                  label: Text(cat.name, style: TextStyle(color: isSelected ? Colors.white : Colors.grey[700])),
+                  selected: isSelected,
+                  onSelected: (val) => setState(() => _selectedCategoryId = cat.id),
+                  selectedColor: const Color(0xFF00D2FF),
+                  backgroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10), 
+                    side: BorderSide(color: isSelected ? const Color(0xFF00D2FF) : Colors.grey[300]!)
+                  ),
                 ),
-              ),
-          ],
+              );
+            }).toList(),
+          ),
         );
       },
     );
@@ -218,27 +254,27 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Tipe Laporan *', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('Tipe Laporan', style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF1A1A40), fontSize: 14)),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: GestureDetector(
-                onTap: () => setState(() => _type = 'lost'),
+                onTap: () => setState(() => _type = 'found'),
                 child: Container(
-                  height: 100,
+                  height: 110,
                   decoration: BoxDecoration(
-                    color: _type == 'lost' ? Colors.red[50] : Colors.white,
+                    color: _type == 'found' ? const Color(0xFF4CAF50) : Colors.white,
                     borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: _type == 'lost' ? Colors.red : Colors.grey[300]!),
+                    border: Border.all(color: _type == 'found' ? const Color(0xFF4CAF50) : Colors.grey[300]!),
+                    boxShadow: _type == 'found' ? [BoxShadow(color: Colors.green.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.report_problem, color: _type == 'lost' ? Colors.red : Colors.grey),
+                      Icon(Icons.check_circle, size: 32, color: _type == 'found' ? Colors.white : Colors.grey[400]),
                       const SizedBox(height: 8),
-                      Text('Hilang', style: TextStyle(fontWeight: FontWeight.bold, color: _type == 'lost' ? Colors.red : Colors.grey)),
-                      const Text('(Lost)', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      Text('Ditemukan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: _type == 'found' ? Colors.white : Colors.grey[500])),
                     ],
                   ),
                 ),
@@ -247,21 +283,21 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
             const SizedBox(width: 16),
             Expanded(
               child: GestureDetector(
-                onTap: () => setState(() => _type = 'found'),
+                onTap: () => setState(() => _type = 'lost'),
                 child: Container(
-                  height: 100,
+                  height: 110,
                   decoration: BoxDecoration(
-                    color: _type == 'found' ? Colors.green[50] : Colors.white,
+                    color: _type == 'lost' ? Colors.red : Colors.white,
                     borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: _type == 'found' ? Colors.green : Colors.grey[300]!),
+                    border: Border.all(color: _type == 'lost' ? Colors.red : Colors.grey[300]!),
+                    boxShadow: _type == 'lost' ? [BoxShadow(color: Colors.red.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.check_circle, color: _type == 'found' ? Colors.green : Colors.grey),
+                      Icon(Icons.warning_rounded, size: 32, color: _type == 'lost' ? Colors.white : Colors.grey[400]),
                       const SizedBox(height: 8),
-                      Text('Ditemukan', style: TextStyle(fontWeight: FontWeight.bold, color: _type == 'found' ? Colors.green : Colors.grey)),
-                      const Text('(Found)', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      Text('Hilang', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: _type == 'lost' ? Colors.white : Colors.grey[500])),
                     ],
                   ),
                 ),
@@ -277,17 +313,23 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
+        if (label.isNotEmpty) ...[
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF1A1A40), fontSize: 14)),
+          const SizedBox(height: 8),
+        ],
         TextFormField(
           controller: controller,
           maxLines: maxLines,
+          style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
             filled: true,
             fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.grey[300]!)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.grey[300]!)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[300]!)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[300]!)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF00D2FF))),
           ),
           validator: (val) => val == null || val.isEmpty ? 'Field ini wajib diisi' : null,
         ),
@@ -299,18 +341,20 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Lokasi Terakhir *', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('Lokasi Terakhir', style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF1A1A40), fontSize: 14)),
         const SizedBox(height: 8),
         TextFormField(
           controller: _locationTextController,
+          style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
-            hintText: 'Nama Jalan, Gedung, dsb...',
+            hintText: 'Pilih lokasi...',
+            hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
             suffixIcon: IconButton(
-              icon: const Icon(Icons.location_on, color: Color(0xFF00CCFF)),
+              icon: const Icon(Icons.location_on, color: Color(0xFF00D2FF)),
               onPressed: () async {
                 final result = await Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const LocationPickerScreen(initialPosition: LatLng(-6.1754, 106.8272))), // Jakarta default
+                  MaterialPageRoute(builder: (_) => const LocationPickerScreen(initialPosition: LatLng(-6.1754, 106.8272))),
                 );
                 if (result is LocationResult) {
                   setState(() {
@@ -322,7 +366,10 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
             ),
             filled: true,
             fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.grey[300]!)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[300]!)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[300]!)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF00D2FF))),
           ),
           validator: (val) => val == null || val.isEmpty ? 'Field ini wajib diisi' : null,
         ),
@@ -414,20 +461,21 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A1A40))),
         const SizedBox(height: 8),
         GestureDetector(
           onTap: onTap,
           child: Container(
-            height: 120,
+            height: 150,
+            width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.grey[100],
+              color: Colors.white,
               borderRadius: BorderRadius.circular(15),
               border: Border.all(color: Colors.grey[300]!, style: BorderStyle.solid),
             ),
             child: image != null
                 ? ClipRRect(
-                    borderRadius: BorderRadius.circular(15), 
+                    borderRadius: BorderRadius.circular(14), 
                     child: kIsWeb 
                       ? Image.network(image.path, fit: BoxFit.cover, width: double.infinity)
                       : Image.file(File(image.path), fit: BoxFit.cover, width: double.infinity),
@@ -435,9 +483,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.add_a_photo_outlined, color: Colors.grey[600]),
-                      const SizedBox(height: 4),
-                      Text(isCover ? 'Upload Cover' : 'Tambah Foto', style: TextStyle(fontSize: 10, color: Colors.grey[600])),
+                      Icon(Icons.cloud_upload_outlined, color: const Color(0xFF00D2FF), size: 36),
+                      const SizedBox(height: 12),
+                      Text(isCover ? 'Upload Foto' : 'Upload Galeri', style: TextStyle(fontSize: 13, color: Colors.grey[500], fontWeight: FontWeight.w500)),
                     ],
                   ),
           ),
@@ -449,15 +497,18 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   Widget _buildStatusInfo() {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.blue[50], borderRadius: BorderRadius.circular(15)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE0F7FA),
+        borderRadius: BorderRadius.circular(15),
+      ),
       child: Row(
         children: const [
-          Icon(Icons.info_outline, color: Colors.blue),
+          Icon(Icons.info_outline, color: Color(0xFF00ACC1)),
           SizedBox(width: 12),
           Expanded(
             child: Text(
               'Status Laporan: Pending (Menunggu Verifikasi Admin)',
-              style: TextStyle(fontSize: 14, color: Colors.blue),
+              style: TextStyle(fontSize: 13, color: Color(0xFF00838F), fontWeight: FontWeight.w500),
             ),
           ),
         ],

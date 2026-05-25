@@ -64,38 +64,64 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<NavigationCubit, int>(
       builder: (context, selectedIndex) {
-        return Scaffold(
-          body: IndexedStack(
-            index: selectedIndex == 2 ? 0 : selectedIndex,
-            children: _pages,
-          ),
-          bottomNavigationBar: BottomAppBar(
-            shape: const CircularNotchedRectangle(),
-            notchMargin: 8,
-            child: Container(
-              height: 70,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildNavItem(0, Icons.home_rounded, 'Home', selectedIndex),
-                  _buildNavItem(1, Icons.chat_bubble_rounded, 'Inbox', selectedIndex),
-                  const SizedBox(width: 40), // Space for FAB
-                  _buildNavItem(3, Icons.assignment_rounded, 'Laporanku', selectedIndex),
-                  _buildNavItem(4, Icons.person_rounded, 'Profile', selectedIndex),
-                ],
+        return Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            Scaffold(
+              extendBody: true,
+              body: IndexedStack(
+                index: selectedIndex == 2 ? 0 : selectedIndex,
+                children: _pages,
+              ),
+              bottomNavigationBar: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(45), topRight: Radius.circular(45)),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, -5)),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(45), topRight: Radius.circular(45)),
+                  child: BottomAppBar(
+                    elevation: 0,
+                    color: Colors.white,
+                    surfaceTintColor: Colors.transparent,
+                    padding: EdgeInsets.zero,
+                    child: Container(
+                      height: 70,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildNavItem(0, Icons.home_rounded, 'Home', selectedIndex),
+                          _buildNavItem(1, Icons.chat_bubble_rounded, 'Inbox', selectedIndex),
+                          const SizedBox(width: 40), // Space for FAB
+                          _buildNavItem(3, Icons.assignment_rounded, 'Laporanku', selectedIndex),
+                          _buildNavItem(4, Icons.person_rounded, 'Profile', selectedIndex),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () {
-              _onItemTapped(2);
-            },
-            backgroundColor: const Color(0xFF00CCFF),
-            elevation: 4,
-            child: const Icon(Icons.add, color: Colors.white, size: 30),
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+            Positioned(
+              bottom: 45, // Adjusted so half the button is outside the navbar
+              child: SizedBox(
+                width: 50,
+                height: 50,
+                child: FloatingActionButton(
+                  onPressed: () => _onItemTapped(2),
+                  backgroundColor: const Color(0xFF00CCFF),
+                  elevation: 8,
+                  heroTag: 'fab-real',
+                  shape: const CircleBorder(),
+                  child: const Icon(Icons.add, color: Colors.white, size: 28),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -140,6 +166,7 @@ class _MainScreenState extends State<MainScreen> {
                 const SizedBox(height: 4),
                 Text(
                   label,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: isSelected ? const Color(0xFF00CCFF) : Colors.grey,
                     fontSize: 10,

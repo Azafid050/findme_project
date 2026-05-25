@@ -15,6 +15,13 @@ class ChatModel {
   final bool isRead;
   final DateTime? createdAt;
   
+  // Privacy & Deletion features
+  final bool isVaulted;
+  final String? vaultPin;
+  final bool isMuted;
+  final int disappearingDuration;
+  final bool isDeleted;
+  
   // Extra fields for Inbox
   final User? sender;
   final User? receiver;
@@ -34,6 +41,11 @@ class ChatModel {
     required this.type,
     required this.isRead,
     this.createdAt,
+    this.isVaulted = false,
+    this.vaultPin,
+    this.isMuted = false,
+    this.disappearingDuration = 0,
+    this.isDeleted = false,
     this.sender,
     this.receiver,
     this.report,
@@ -54,6 +66,11 @@ class ChatModel {
       type: json['type'] ?? 'text',
       isRead: json['is_read'] is int ? json['is_read'] == 1 : json['is_read'] ?? false,
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
+      isVaulted: json['is_vaulted'] is int ? json['is_vaulted'] == 1 : json['is_vaulted'] ?? false,
+      vaultPin: json['vault_pin'],
+      isMuted: json['is_muted'] is int ? json['is_muted'] == 1 : json['is_muted'] ?? false,
+      disappearingDuration: json['disappearing_duration'] ?? 0,
+      isDeleted: json['is_deleted'] is int ? json['is_deleted'] == 1 : json['is_deleted'] ?? false,
       sender: json['sender'] != null ? User.fromJson(json['sender']) : null,
       receiver: json['receiver'] != null ? User.fromJson(json['receiver']) : null,
       report: json['report'] != null ? ReportModel.fromJson(json['report']) : null,

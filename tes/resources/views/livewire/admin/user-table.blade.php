@@ -67,9 +67,9 @@
                     <tr class="hover:bg-gradient-to-r hover:from-slate-50/50 hover:to-transparent transition-all duration-200" wire:key="user-{{ $user->id }}">
                         <td class="px-6 py-5">
                             <div class="flex items-center gap-4">
-                                @if($user->avatar)
+                                @if($user->avatar_url)
                                     <div class="w-12 h-12 rounded-xl overflow-hidden ring-2 ring-indigo-100 shadow-sm">
-                                        <img src="{{ asset('storage/' . $user->avatar) }}" class="w-full h-full object-cover">
+                                        <img src="{{ $user->avatar_url }}" class="w-full h-full object-cover">
                                     </div>
                                 @else
                                     <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-bold text-lg shadow-sm shadow-indigo-200">

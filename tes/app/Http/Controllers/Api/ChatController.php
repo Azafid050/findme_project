@@ -18,12 +18,12 @@ class ChatController extends Controller
     /**
      * Helper untuk mengirim notifikasi via FCM V1
      */
-    private function sendNotification($token, $title, $body, $data = [])
+    private function sendNotification($token, $title, $body, $data = [], $silent = false)
     {
         if (!$token) return;
 
         $firebaseService = new \App\Services\FirebaseService();
-        $firebaseService->sendNotification($token, $title, $body, $data);
+        $firebaseService->sendNotification($token, $title, $body, $data, $silent);
     }
 
     /**
@@ -57,6 +57,23 @@ class ChatController extends Controller
         if ($imagePath) $type = 'image';
         if ($audioPath) $type = 'audio';
 
+        // Cek apakah ada chat sebelumnya untuk mewarisi pengaturan privasi
+        $latestChat = Chat::where('report_id', $request->report_id)
+            ->where(function($q) use ($request) {
+                $q->where(function($inner) use ($request) {
+                    $inner->where('sender_id', Auth::id())->where('receiver_id', $request->receiver_id);
+                })->orWhere(function($inner) use ($request) {
+                    $inner->where('sender_id', $request->receiver_id)->where('receiver_id', Auth::id());
+                });
+            })
+            ->latest('id')
+            ->first();
+
+        $isVaulted = $latestChat ? $latestChat->is_vaulted : false;
+        $vaultPin = $latestChat ? $latestChat->vault_pin : null;
+        $isMuted = $latestChat ? $latestChat->is_muted : false;
+        $disappearingDuration = $latestChat ? $latestChat->disappearing_duration : 0;
+
         $chat = Chat::create([
             'sender_id'   => Auth::id(),
             'receiver_id' => $request->receiver_id,
@@ -66,6 +83,10 @@ class ChatController extends Controller
             'audio_path'  => $audioPath,
             'type'        => $type,
             'is_read'     => false,
+            'is_vaulted'  => $isVaulted,
+            'vault_pin'   => $vaultPin,
+            'is_muted'    => $isMuted,
+            'disappearing_duration' => $disappearingDuration,
         ]);
 
         // --- LOGIC OTOMATISASI NOTIFIKASI CHAT (FIXED) ---
@@ -95,7 +116,8 @@ class ChatController extends Controller
                 $receiver->fcm_token, 
                 'Pesan Baru: ' . ($report ? $report->title : 'FindMe'),
                 $notificationMessage,
-                ['type' => 'chat', 'report_id' => $request->report_id]
+                ['type' => 'chat', 'report_id' => $request->report_id],
+                $isMuted
             );
         }
 
@@ -159,12 +181,14 @@ class ChatController extends Controller
      * 3. Mendapatkan Daftar Inbox (List Chat)
      * Mengelompokkan chat berdasarkan partner bicara dan laporan terkait.
      */
-    public function getInbox()
+    public function getInbox(Request $request)
     {
         $myId = Auth::id();
+        $isVaulted = filter_var($request->query('is_vaulted', false), FILTER_VALIDATE_BOOLEAN);
 
         // Subquery untuk mengambil ID pesan terakhir dari setiap percakapan unik yang BELUM dihapus
         $subQuery = Chat::select(DB::raw('MAX(id) as id'))
+            ->where('is_vaulted', $isVaulted)
             ->where(function($query) use ($myId) {
                 $query->where(function($q) use ($myId) {
                     $q->where('sender_id', $myId)->whereNull('deleted_at_sender');
@@ -186,6 +210,11 @@ class ChatController extends Controller
                 // Tentukan siapa lawan bicaranya
                 $otherUserId = ($chat->sender_id == $myId) ? $chat->receiver_id : $chat->sender_id;
                 
+                // Jika pesan telah dihapus, ubah isi teksnya untuk ringkasan inbox
+                if ($chat->is_deleted) {
+                    $chat->message = 'Pesan ini telah dihapus';
+                }
+
                 // Hitung jumlah pesan yang belum dibaca dari lawan bicara tersebut
                 $chat->unread_count = Chat::where('report_id', $chat->report_id)
                     ->where('sender_id', $otherUserId)
@@ -246,6 +275,99 @@ class ChatController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Riwayat percakapan berhasil dihapus'
+        ]);
+    }
+
+    /**
+     * Mengubah pengaturan privasi untuk seluruh percakapan
+     */
+    public function updatePrivacy(Request $request)
+    {
+        $request->validate([
+            'report_id' => 'required|exists:reports,id',
+            'other_user_id' => 'required|exists:users,id',
+            'is_vaulted' => 'nullable|boolean',
+            'vault_pin' => 'nullable|string',
+            'is_muted' => 'nullable|boolean',
+            'disappearing_duration' => 'nullable|integer',
+        ]);
+
+        $myId = Auth::id();
+        $otherUserId = $request->other_user_id;
+        $reportId = $request->report_id;
+
+        $updateData = [];
+        if ($request->has('is_vaulted')) $updateData['is_vaulted'] = $request->is_vaulted;
+        if ($request->has('vault_pin')) $updateData['vault_pin'] = $request->vault_pin;
+        if ($request->has('is_muted')) $updateData['is_muted'] = $request->is_muted;
+        if ($request->has('disappearing_duration')) $updateData['disappearing_duration'] = $request->disappearing_duration;
+
+        if (empty($updateData)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada data privasi yang diubah'
+            ], 400);
+        }
+
+        // Perbarui semua pesan dalam percakapan ini
+        Chat::where('report_id', $reportId)
+            ->where(function($query) use ($myId, $otherUserId) {
+                $query->where(function($q) use ($myId, $otherUserId) {
+                    $q->where('sender_id', $myId)->where('receiver_id', $otherUserId);
+                })->orWhere(function($q) use ($myId, $otherUserId) {
+                    $q->where('sender_id', $otherUserId)->where('receiver_id', $myId);
+                });
+            })
+            ->update($updateData);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengaturan privasi percakapan berhasil diperbarui',
+            'data' => $updateData
+        ]);
+    }
+
+    /**
+     * Menghapus pesan (unsend) untuk pengirim dan penerima
+     */
+    public function deleteMessage($id)
+    {
+        $myId = Auth::id();
+        $chat = Chat::find($id);
+
+        if (!$chat) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesan tidak ditemukan'
+            ], 404);
+        }
+
+        if ($chat->sender_id !== $myId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki otoritas untuk menghapus pesan ini'
+            ], 403);
+        }
+
+        $chat->is_deleted = true;
+
+        if ($chat->image_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($chat->image_path);
+            $chat->image_path = null;
+        }
+
+        if ($chat->audio_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($chat->audio_path);
+            $chat->audio_path = null;
+        }
+
+        $chat->message = null;
+        $chat->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesan berhasil dihapus',
+            'data' => $chat
         ]);
     }
 

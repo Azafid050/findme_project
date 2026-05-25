@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../auth/login_screen.dart';
 import 'my_sightings_page.dart';
 import 'edit_profile_screen.dart';
+import '../auth/change_password_screen.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -23,7 +24,7 @@ class ProfilePage extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F9FE),
+        backgroundColor: const Color(0xFF00CCFF),
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -40,66 +41,88 @@ class ProfilePage extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         String name = "User";
-        String avatarUrl = 'https://ui-avatars.com/api/?name=User&background=random';
         String username = "@user";
+        String? avatarUrl;
 
         if (state is AuthAuthenticated) {
           name = state.user.name;
           username = "@${name.toLowerCase().replaceAll(' ', '')}";
-          if (state.user.avatarUrl != null) {
-            avatarUrl = state.user.avatarUrl!;
-          } else if (state.user.avatar != null) {
-            avatarUrl = '${AppConstants.storageUrl}/${state.user.avatar}';
-          } else {
-            avatarUrl = 'https://ui-avatars.com/api/?name=${Uri.encodeComponent(name)}&background=random';
-          }
+          avatarUrl = state.user.avatarUrl ?? state.user.avatar; // Use avatarUrl (Gmail) or avatar
         }
 
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.only(bottom: 30),
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF00E5FF), Color(0xFF00CCFF)],
-            ),
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(30),
-              bottomRight: Radius.circular(30),
-            ),
+            color: Color(0xFF00CCFF),
           ),
           child: Column(
             children: [
               const SizedBox(height: 50),
-              const Text(
-                'Profil Saya',
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: SizedBox(
+                  height: 30,
+                  child: Stack(
+                    children: [
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('FindMe', style: TextStyle(color: Color(0x66000000), fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      const Align(
+                        alignment: Alignment.center,
+                        child: Text('Profil Saya', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () {
+                            context.read<NavigationCubit>().setTab(0);
+                          },
+                          child: const Icon(Icons.shortcut, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 30),
               GestureDetector(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen())),
                 child: Stack(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      width: 110, height: 110,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0A0A5A),
                         shape: BoxShape.circle,
+                        image: avatarUrl != null && avatarUrl.isNotEmpty
+                            ? DecorationImage(
+                                image: NetworkImage(avatarUrl),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
-                      child: CircleAvatar(
-                        radius: 50,
-                        backgroundImage: NetworkImage(avatarUrl),
-                      ),
+                      child: (avatarUrl == null || avatarUrl.isEmpty)
+                          ? Center(
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : 'A',
+                                style: const TextStyle(color: Color(0xFF0055FF), fontSize: 45, fontWeight: FontWeight.bold),
+                              ),
+                            )
+                          : null,
                     ),
                     Positioned(
                       bottom: 0,
                       right: 0,
                       child: Container(
                         padding: const EdgeInsets.all(6),
-                        decoration: const BoxDecoration(
-                          color: Colors.grey,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade400,
                           shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
                         ),
-                        child: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                        child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
                       ),
                     ),
                   ],
@@ -108,11 +131,11 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 15),
               Text(
                 name,
-                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.w500),
               ),
               Text(
                 username,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(color: Colors.black54, fontSize: 14),
               ),
             ],
           ),
@@ -136,58 +159,62 @@ class ProfilePage extends StatelessWidget {
           sightingsCount = state.user.reportUpdatesCount ?? 0;
         }
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        return Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            color: Color(0xFFF4F7FA),
+            borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Biodata Saya', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 10),
               _buildInfoCard([
-                _buildInfoRow(Icons.email_outlined, 'Email', email),
-                const Divider(),
-                _buildInfoRow(Icons.phone_outlined, 'Nomor Telepon', phone, onTap: () {
+                _buildInfoRow(Icons.email, email),
+                const SizedBox(height: 16),
+                _buildInfoRow(Icons.phone, phone, onTap: () {
                    Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()));
                 }),
               ]),
               const SizedBox(height: 20),
-              _buildMenuCard([
-                _buildMenuRow(Icons.assignment_outlined, 'Laporan Saya', '$reportsCount', onTap: () {
-                  context.read<NavigationCubit>().setTab(3); // Switch to My Reports tab
-                }),
-                const Divider(),
-                _buildMenuRow(Icons.visibility_outlined, 'Penampakan Saya', '$sightingsCount', onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const MySightingsPage()));
+              _buildInfoCard([
+                _buildMenuRow(Icons.assignment, 'Laporan Saya', '$reportsCount', onTap: () {
+                  context.read<NavigationCubit>().setTab(3);
                 }),
               ]),
               const SizedBox(height: 20),
-              _buildMenuCard([
-                _buildMenuRow(Icons.lock_outline, 'Ubah Kata Sandi', '', onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fitur Ubah Kata Sandi sedang dikembangkan')));
+              _buildInfoCard([
+                _buildMenuRow(Icons.sync, 'Ubah Kata Sandi', '', onTap: () {
+                  if (state is AuthAuthenticated && !state.user.hasPassword) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kamu belum punya password.')));
+                  } else if (state is AuthAuthenticated) {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
+                  }
                 }),
-                const Divider(),
-                _buildMenuRow(Icons.notifications_none, 'Notifikasi', '0', onTap: () {
-                  context.read<NavigationCubit>().setTab(1); // Switch to Inbox tab
+                const SizedBox(height: 20),
+                _buildMenuRow(Icons.notifications, 'Notifikasi', '2', onTap: () {
+                  context.read<NavigationCubit>().setTab(1);
                 }),
-                const Divider(),
-                _buildMenuRow(Icons.delete_outline, 'Hapus Akun', '', isDestructive: true, onTap: () {
-                   _showDeleteAccountDialog(context);
+                const SizedBox(height: 20),
+                _buildMenuRow(Icons.people, 'Ganti Akun', '', onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fitur Ganti Akun akan segera hadir.')));
                 }),
               ]),
               const SizedBox(height: 30),
               SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: 55,
                 child: ElevatedButton(
                   onPressed: () => _showLogoutDialog(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFFE53935),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    elevation: 0,
                   ),
-                  child: const Text('Logout', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: const Text('Logout', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 60), // Extra space for nav bar
             ],
           ),
         );
@@ -200,70 +227,47 @@ class ProfilePage extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
       ),
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 25),
       child: Column(children: children),
     );
   }
 
-  Widget _buildMenuCard(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _buildInfoRow(IconData icon, String label, String value, {VoidCallback? onTap}) {
+  Widget _buildInfoRow(IconData icon, String value, {VoidCallback? onTap}) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Icon(icon, color: Colors.black87, size: 20),
-            const SizedBox(width: 15),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              ],
-            ),
-          ],
-        ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.black87, size: 22),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Text(value, style: const TextStyle(color: Color(0xFF1A1A40), fontWeight: FontWeight.w600, fontSize: 14)),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildMenuRow(IconData icon, String title, String trailingText, {bool isDestructive = false, VoidCallback? onTap}) {
-    return ListTile(
-      leading: Icon(icon, color: isDestructive ? Colors.red : Colors.black87, size: 22),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: isDestructive ? Colors.red : Colors.black87,
-          fontWeight: FontWeight.w500,
-          fontSize: 14,
-        ),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+  Widget _buildMenuRow(IconData icon, String title, String trailingText, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
         children: [
+          Icon(icon, color: Colors.black87, size: 22),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Text(title, style: const TextStyle(color: Color(0xFF1A1A40), fontWeight: FontWeight.w600, fontSize: 14)),
+          ),
           if (trailingText.isNotEmpty)
-            Text(trailingText, style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 5),
-          const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+            Text(trailingText, style: const TextStyle(color: Color(0xFF1A1A40), fontWeight: FontWeight.w800, fontSize: 14)),
         ],
       ),
-      onTap: onTap,
     );
   }
+
+
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(

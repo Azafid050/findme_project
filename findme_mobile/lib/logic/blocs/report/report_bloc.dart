@@ -394,7 +394,7 @@ class ReportBloc extends Bloc<ReportEvent, ReportState> {
 
   Future<void> _onValidateSightingSubmitted(ValidateSightingSubmitted event, Emitter<ReportState> emit) async {
     emit(state.copyWith(isSightingsLoading: true, clearSuccess: true, clearError: true));
-    final response = await reportRepository.validateSighting(event.token, event.updateId, event.status);
+    final response = await reportRepository.updateSightingStatus(event.updateId, event.status);
     
     if (response['success'] == true) {
       final sightings = await reportRepository.getSightings(event.token, event.reportSlug);
@@ -413,7 +413,7 @@ class ReportBloc extends Bloc<ReportEvent, ReportState> {
 
   Future<void> _onDeleteSightingSubmitted(DeleteSightingSubmitted event, Emitter<ReportState> emit) async {
     emit(state.copyWith(isSightingsLoading: true, clearSuccess: true, clearError: true));
-    final response = await reportRepository.deleteSighting(event.token, event.updateId);
+    final response = await reportRepository.deleteSighting(event.updateId);
     
     if (response['success'] == true) {
       final sightings = await reportRepository.getSightings(event.token, event.reportSlug);

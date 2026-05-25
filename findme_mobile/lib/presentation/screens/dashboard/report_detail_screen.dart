@@ -94,7 +94,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     return Stack(
       children: [
         Container(
-          height: 140,
+          height: 100,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -364,7 +364,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Timeline Penampakan (${sightings.length})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40))),
+                  Text('Komentar (${sightings.length})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40))),
                   if (sightings.isNotEmpty) TextButton(onPressed: () {}, child: const Text('See All')),
                 ],
               ),
@@ -375,7 +375,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Text('Belum ada laporan penampakan', style: TextStyle(color: Colors.grey)),
+                    child: Text('Belum ada komentar', style: TextStyle(color: Colors.grey)),
                   ),
                 )
               else
@@ -388,7 +388,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => _showAddSightingDialog(),
                   icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                  label: const Text('Lapor Penampakan'),
+                  label: const Text('Kirim Komentar'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF00CCFF),
                     side: const BorderSide(color: Color(0xFF00CCFF)),
@@ -447,7 +447,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 );
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Koordinat lokasi penampakan tidak tersedia')),
+                  const SnackBar(content: Text('Koordinat lokasi komentar tidak tersedia')),
                 );
               }
             },
@@ -561,8 +561,8 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Info Penampakan?'),
-        content: const Text('Info penampakan yang dihapus tidak dapat dikembalikan.'),
+        title: const Text('Hapus Komentar?'),
+        content: const Text('Komentar yang dihapus tidak dapat dikembalikan.'),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         actions: [
           TextButton(
@@ -616,11 +616,11 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Laporkan Penampakan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text('Kirim Komentar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 20),
               TextField(
                 controller: descController,
-                decoration: const InputDecoration(labelText: 'Deskripsi Penampakan', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Isi Komentar', border: OutlineInputBorder()),
                 maxLines: 3,
               ),
               const SizedBox(height: 12),
@@ -683,7 +683,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     if (descController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Deskripsi penampakan wajib diisi')));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Isi komentar wajib diisi')));
                       return;
                     }
                     if (locController.text.trim().isEmpty) {

@@ -148,6 +148,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               foregroundColor: Colors.black,
                             ),
                             onPressed: () {
+                              if (_emailController.text.trim().isEmpty || _passwordController.text.trim().isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Email dan Password tidak boleh kosong'),
+                                    backgroundColor: Colors.orange,
+                                  ),
+                                );
+                                return;
+                              }
                               context.read<AuthBloc>().add(
                                 LoginSubmitted(_emailController.text, _passwordController.text, _rememberMe),
                               );

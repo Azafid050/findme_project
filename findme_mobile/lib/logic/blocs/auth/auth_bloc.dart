@@ -63,9 +63,25 @@ class UpdateProfileSubmitted extends AuthEvent {
   List<Object?> get props => [token, name, phoneNumber, avatar];
 }
 
+class ChangePasswordSubmitted extends AuthEvent {
+  final String token;
+  final String oldPassword;
+  final String newPassword;
+  final String newPasswordConfirmation;
+  ChangePasswordSubmitted({
+    required this.token,
+    required this.oldPassword,
+    required this.newPassword,
+    required this.newPasswordConfirmation,
+  });
+  @override
+  List<Object?> get props => [token, oldPassword, newPassword, newPasswordConfirmation];
+}
+
 class LogoutRequested extends AuthEvent {}
 
 class CheckAuthStatus extends AuthEvent {}
+class LoginWithGoogleRequested extends AuthEvent {}
 
 // States
 abstract class AuthState extends Equatable {
@@ -119,6 +135,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<ForgotPasswordSubmitted>(_onForgotPasswordSubmitted);
     on<ResetPasswordSubmitted>(_onResetPasswordSubmitted);
     on<UpdateProfileSubmitted>(_onUpdateProfileSubmitted);
+    on<ChangePasswordSubmitted>(_onChangePasswordSubmitted);
+    on<LoginWithGoogleRequested>(_onLoginWithGoogleRequested);
   }
 
   Future<void> _updateFcmToken(String token) async {
@@ -138,7 +156,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     
     if (token != null) {
       final response = await authRepository.getCurrentUser(token);
-      if (response.success && response.user != null) {
+      if ((response.success ?? false) && response.user != null) {
         emit(AuthAuthenticated(response.user!, token));
         // Update FCM Token in background
         _updateFcmToken(token);
@@ -154,7 +172,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onOtpSubmitted(OtpSubmitted event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
     final response = await authRepository.verifyOtp(event.identifier, event.otpCode);
-    if (response.success && response.token != null && response.user != null) {
+    if ((response.success ?? false) && response.token != null && response.user != null) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', response.token!);
       // Fetch fresh user to get counts
@@ -179,13 +197,34 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       avatar: event.avatar,
     );
     
-    if (response.success) {
+    if (response.success ?? false) {
       // Fetch fresh user data to get counts and all fields
       final freshUserResponse = await authRepository.getCurrentUser(event.token);
       if (freshUserResponse.success && freshUserResponse.user != null) {
         emit(AuthUpdateSuccess(response.message, freshUserResponse.user!, event.token));
       } else if (response.user != null) {
         emit(AuthUpdateSuccess(response.message, response.user!, event.token));
+      }
+    } else {
+      emit(AuthError(response.message));
+      if (prevState is AuthAuthenticated) {
+        emit(AuthAuthenticated(prevState.user, prevState.token));
+      }
+    }
+  }
+
+  Future<void> _onChangePasswordSubmitted(ChangePasswordSubmitted event, Emitter<AuthState> emit) async {
+    final prevState = state;
+    emit(AuthLoading());
+    final response = await authRepository.changePassword(
+      token: event.token,
+      oldPassword: event.oldPassword,
+      newPassword: event.newPassword,
+      newPasswordConfirmation: event.newPasswordConfirmation,
+    );
+    if (response.success) {
+      if (prevState is AuthAuthenticated) {
+        emit(AuthUpdateSuccess(response.message, prevState.user, prevState.token));
       }
     } else {
       emit(AuthError(response.message));
@@ -203,7 +242,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       event.passwordConfirmation,
       event.token,
     );
-    if (response.success) {
+    if (response.success ?? false) {
       emit(AuthUnauthenticated());
     } else {
       emit(AuthError(response.message));
@@ -213,7 +252,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onForgotPasswordSubmitted(ForgotPasswordSubmitted event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
     final response = await authRepository.forgotPassword(event.email);
-    if (response.success) {
+    if (response.success ?? false) {
       emit(AuthUnauthenticated());
     } else {
       emit(AuthError(response.message));
@@ -229,7 +268,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       event.passwordConfirmation,
       event.phoneNumber,
     );
-    if (response.success) {
+    if (response.success ?? false) {
+      final prefs = await SharedPreferences.getInstance();
+      // Selalu simpan berdasarkan email hasil respon server agar konsisten
+      if (response.user != null) {
+        await prefs.setString('saved_password_${response.user!.email}', event.password);
+        await prefs.setString('last_saved_password', event.password); // Global fallback
+      }
       emit(AuthUnauthenticated());
     } else {
       emit(AuthError(response.message));
@@ -246,7 +291,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
     
     final response = await authRepository.login(event.emailOrPhone, event.password);
-    if (response.success && response.user != null) {
+    if ((response.success ?? false) && response.user != null) {
+      // Selalu simpan berdasarkan email hasil respon server agar konsisten
+      await prefs.setString('saved_password_${response.user!.email}', event.password);
+      await prefs.setString('last_saved_password', event.password); // Global fallback
       emit(AuthOtpRequired(response.user!));
     } else {
       emit(AuthError(response.message));
@@ -256,7 +304,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onOtpRequested(OtpRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
     final response = await authRepository.requestOtp(event.identifier, event.method);
-    if (response.success) {
+    if (response.success ?? false) {
       emit(AuthOtpSent(event.identifier, event.method));
     } else {
       emit(AuthError(response.message));
@@ -270,6 +318,32 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
+    // Kita TIDAK menghapus saved_password di sini agar tetap ada saat user masuk lagi (sesuai request)
     emit(AuthUnauthenticated());
+  }
+
+  Future<void> _onLoginWithGoogleRequested(LoginWithGoogleRequested event, Emitter<AuthState> emit) async {
+    emit(AuthLoading());
+    final response = await authRepository.loginWithGoogle();
+    
+    if ((response.success ?? false) && response.token != null && response.user != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('auth_token', response.token!);
+      
+      // Fetch fresh user to get counts
+      final freshUserResponse = await authRepository.getCurrentUser(response.token!);
+      final userToUse = freshUserResponse.user ?? response.user!;
+      
+      emit(AuthAuthenticated(userToUse, response.token!));
+      
+      // Update FCM Token
+      _updateFcmToken(response.token!);
+    } else {
+      // Jika dibatalkan atau error, balik ke state unauthenticated
+      if (response.message != 'Login Google dibatalkan') {
+        emit(AuthError(response.message));
+      }
+      emit(AuthUnauthenticated());
+    }
   }
 }

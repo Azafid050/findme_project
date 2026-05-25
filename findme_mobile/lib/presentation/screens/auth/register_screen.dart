@@ -91,6 +91,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               foregroundColor: Colors.white,
                             ),
                             onPressed: () {
+                              if (_nameController.text.trim().isEmpty ||
+                                  _emailController.text.trim().isEmpty ||
+                                  _phoneController.text.trim().isEmpty ||
+                                  _passwordController.text.trim().isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Semua field wajib diisi'),
+                                    backgroundColor: Colors.orange,
+                                  ),
+                                );
+                                return;
+                              }
+                              if (_passwordController.text != _confirmPasswordController.text) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Konfirmasi password tidak cocok'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                                return;
+                              }
                               context.read<AuthBloc>().add(
                                 RegisterSubmitted(
                                   _nameController.text,

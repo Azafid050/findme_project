@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
 import '../../core/constants/app_constants.dart';
@@ -10,6 +11,10 @@ class AuthRepository {
       'Accept': 'application/json',
     },
   ));
+
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: '156911474525-eskikfb6mk5jmogpsrsf99ni52usjd6l.apps.googleusercontent.com',
+  );
 
   Future<AuthResponse> getCurrentUser(String token) async {
     try {
@@ -134,14 +139,43 @@ class AuthRepository {
     }
   }
 
+  Future<AuthResponse> changePassword({
+    required String token,
+    required String oldPassword,
+    required String newPassword,
+    required String newPasswordConfirmation,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/change-password',
+        data: {
+          'old_password': oldPassword,
+          'new_password': newPassword,
+          'new_password_confirmation': newPasswordConfirmation,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return AuthResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      return AuthResponse.fromJson(e.response?.data ?? {'success': false, 'message': 'Change password failed'});
+    }
+  }
+
   Future<bool> logout(String token) async {
     try {
+      // 1. Logout dari Laravel
       await _dio.post(
         '/logout',
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
+      
+      // 2. Logout dari Google (agar bisa pilih akun lain nanti)
+      await _googleSignIn.signOut();
+      
       return true;
     } catch (e) {
+      // Tetap coba logout dari Google meskipun API gagal
+      await _googleSignIn.signOut();
       return false;
     }
   }
@@ -155,6 +189,35 @@ class AuthRepository {
       );
     } catch (e) {
       print('DEBUG Update FCM token error: $e');
+    }
+  }
+
+  Future<AuthResponse> loginWithGoogle() async {
+    try {
+      // 1. Trigger Google Sign-In
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) {
+        return AuthResponse(success: false, message: 'Login Google dibatalkan');
+      }
+
+      // 2. Ambil Authentication (Token)
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        return AuthResponse(success: false, message: 'Gagal mendapatkan Token dari Google');
+      }
+
+      // 3. Kirim ke Laravel
+      final response = await _dio.post('/login/google', data: {
+        'id_token': idToken,
+      });
+
+      return AuthResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      return AuthResponse.fromJson(e.response?.data ?? {'success': false, 'message': 'Koneksi ke server gagal'});
+    } catch (e) {
+      return AuthResponse(success: false, message: 'Terjadi kesalahan: $e');
     }
   }
 }

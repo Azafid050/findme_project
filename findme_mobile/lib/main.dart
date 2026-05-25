@@ -9,7 +9,7 @@ import 'logic/cubits/navigation_cubit.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/report_repository.dart';
 import 'data/repositories/inbox_repository.dart';
-import 'presentation/screens/auth/login_screen.dart';
+import 'presentation/screens/auth/welcome_screen.dart';
 import 'presentation/theme/app_theme.dart';
 
 void main() async {
@@ -60,7 +60,7 @@ class MyApp extends StatelessWidget {
           title: 'FindMe Mobile',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
-          home: const LoginScreen(),
+          home: const WelcomeScreen(),
         ),
       ),
     );

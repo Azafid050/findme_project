@@ -51,10 +51,12 @@ class OtpSelectionScreen extends StatelessWidget {
                     const SizedBox(height: 30),
                     CircleAvatar(
                       radius: 60,
-                      backgroundImage: user.avatar != null 
-                        ? NetworkImage('${AppConstants.storageUrl}/${user.avatar}')
-                        : null,
-                      child: user.avatar == null ? const Icon(Icons.person, size: 60) : null,
+                      backgroundColor: Colors.grey[200],
+                      backgroundImage: NetworkImage(
+                        user.avatarUrl ?? (user.avatar != null 
+                          ? '${AppConstants.storageUrl}/${user.avatar}' 
+                          : 'https://ui-avatars.com/api/?name=${Uri.encodeComponent(user.name)}&background=random')
+                      ),
                     ),
                     const SizedBox(height: 50),
                     BlocBuilder<AuthBloc, AuthState>(
@@ -80,7 +82,9 @@ class OtpSelectionScreen extends StatelessWidget {
                               ),
                               onPressed: () {
                                 if (user.phoneNumber != null) {
-                                  context.read<AuthBloc>().add(OtpRequested(user.phoneNumber!, 'whatsapp'));
+                                  // Gunakan EMAIL sebagai identifier unik agar tidak tertukar akun 
+                                  // yang nomor HP-nya sama (seperti admin)
+                                  context.read<AuthBloc>().add(OtpRequested(user.email, 'whatsapp'));
                                 }
                               },
                               child: const Text('Send code to Phone Number'),

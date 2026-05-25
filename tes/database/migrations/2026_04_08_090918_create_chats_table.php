@@ -21,8 +21,12 @@ return new class extends Migration
             // Relasi ke laporan yang sedang dibahas
             $table->foreignId('report_id')->constrained()->onDelete('cascade');
             $table->text('message')->nullable();
-            $table->string('image_path')->nullable(); // Bagus untuk kirim bukti foto di chat
+            $table->string('image_path')->nullable(); 
+            $table->string('audio_path')->nullable(); // Added
+            $table->string('type')->default('text'); // text, image, audio
             $table->boolean('is_read')->default(false);
+            $table->timestamp('deleted_at_sender')->nullable(); // Soft Delete
+            $table->timestamp('deleted_at_receiver')->nullable(); // Soft Delete
             $table->timestamps();
         });
     }

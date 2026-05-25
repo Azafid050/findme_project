@@ -32,10 +32,14 @@ class _MySightingsPageState extends State<MySightingsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),
       appBar: AppBar(
-        title: const Text('Penampakan Saya', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text('Komentar Saya', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        centerTitle: true,
         backgroundColor: const Color(0xFF00CCFF),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: BlocBuilder<ReportBloc, ReportState>(
         builder: (context, state) {
@@ -48,10 +52,10 @@ class _MySightingsPageState extends State<MySightingsPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.visibility_off_outlined, size: 80, color: Colors.grey.withOpacity(0.5)),
+                  Icon(Icons.comment_bank_outlined, size: 80, color: Colors.grey.withOpacity(0.5)),
                   const SizedBox(height: 16),
                   const Text(
-                    'Belum ada penampakan yang Anda laporkan',
+                    'Belum ada komentar yang Anda laporkan',
                     style: TextStyle(color: Colors.grey, fontSize: 16),
                   ),
                 ],

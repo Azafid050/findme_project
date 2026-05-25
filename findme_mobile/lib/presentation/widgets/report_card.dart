@@ -11,6 +11,8 @@ class ReportCard extends StatelessWidget {
   final String imageUrl;
 
   final VoidCallback? onTap;
+  final VoidCallback? onChatTap;
+  final VoidCallback? onShareTap;
 
   const ReportCard({
     super.key,
@@ -21,6 +23,8 @@ class ReportCard extends StatelessWidget {
     this.reportStatus,
     required this.imageUrl,
     this.onTap,
+    this.onChatTap,
+    this.onShareTap,
   });
 
   @override
@@ -30,7 +34,7 @@ class ReportCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -103,10 +107,11 @@ class ReportCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: SizedBox(
-                            height: 20,
-                            child: _buildTitle(title),
+                            height: 24,
+                            child: _buildTitle(context, title),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -163,9 +168,15 @@ class ReportCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        const Icon(Icons.chat_bubble_outline, size: 18, color: Colors.black87),
+                        GestureDetector(
+                          onTap: onChatTap,
+                          child: const Icon(Icons.chat_bubble_outline, size: 18, color: Colors.black87),
+                        ),
                         const SizedBox(width: 12),
-                        const Icon(Icons.share_outlined, size: 18, color: Colors.black87),
+                        GestureDetector(
+                          onTap: onShareTap,
+                          child: const Icon(Icons.share_outlined, size: 18, color: Colors.black87),
+                        ),
                       ],
                     ),
                   ],
@@ -178,14 +189,20 @@ class ReportCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTitle(String title) {
+  Widget _buildTitle(BuildContext context, String title) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final textScaleFactor = MediaQuery.of(context).textScaleFactor;
         final span = TextSpan(text: title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40)));
-        final tp = TextPainter(text: span, maxLines: 1, textDirection: TextDirection.ltr);
+        final tp = TextPainter(
+          text: span, 
+          maxLines: 1, 
+          textDirection: TextDirection.ltr,
+          textScaleFactor: textScaleFactor,
+        );
         tp.layout(maxWidth: double.infinity);
 
-        if (tp.width > constraints.maxWidth) {
+        if (tp.width > constraints.maxWidth - 10) {
           return Marquee(
             text: title,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40)),
@@ -203,6 +220,8 @@ class ReportCard extends StatelessWidget {
         } else {
           return Text(
             title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40)),
           );
         }

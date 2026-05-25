@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 // --- ROUTE PUBLIK (Tanpa Login) ---
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login/google', [AuthController::class, 'loginGoogle']);
 
 // ROUTE OTP (Baru)
 Route::post('/request-otp', [AuthController::class, 'requestOtp']);
@@ -59,6 +60,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/user/update-fcm-token', [AuthController::class, 'updateFcmToken']);
     
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     // --- Manajemen Laporan (User Actions) ---
     Route::get('/my-reports', [ReportController::class, 'myReports']); 
@@ -80,6 +82,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/chats/inbox', [ChatController::class, 'getInbox']); 
     Route::post('/chats', [ChatController::class, 'sendMessage']);
     Route::delete('/chats/conversation', [ChatController::class, 'deleteConversation']);
+    Route::post('/chats/privacy', [ChatController::class, 'updatePrivacy']);
+    Route::delete('/chats/message/{id}', [ChatController::class, 'deleteMessage']);
     
     // Menggunakan {report} (slug) untuk konteks chat barang apa yang dibahas
     Route::get('/chats/{report}/{otherUserId}', [ChatController::class, 'getMessages']);

@@ -16,12 +16,13 @@ return new class extends Migration
             $table->string('name');
             $table->string('slug')->unique();
             $table->string('email')->unique();
+            $table->string('google_id')->nullable();
             $table->string('avatar')->nullable();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable();
             
             // Kolom Tambahan MVP
-            $table->string('phone_number'); 
+            $table->string('phone_number')->unique()->nullable(); 
             $table->enum('role', ['admin', 'user'])->default('user');
             $table->boolean('is_banned')->default(false);
             $table->string('fcm_token')->nullable();

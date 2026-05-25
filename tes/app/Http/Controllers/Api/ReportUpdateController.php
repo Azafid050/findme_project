@@ -24,7 +24,7 @@ class ReportUpdateController extends Controller
         $firebaseService->sendNotification($token, $title, $body, $data);
     }
     /**
-     * Flutter kirim data penampakan (Sighting) ke sini
+     * Flutter kirim data komentar (Sighting) ke sini
      */
     public function store(Request $request, $reportSlug)
     {
@@ -66,11 +66,11 @@ class ReportUpdateController extends Controller
         if ($report->user_id !== Auth::id()) {
             
             // Membuat pesan yang lebih spesifik
-            $notificationMessage = Auth::user()->name . ' melihat barang Anda di ' . $request->location_name;
+            $notificationMessage = Auth::user()->name . ' memberikan komentar di ' . $request->location_name;
 
             Notification::create([
                 'user_id'    => $report->user_id, // Targetnya pemilik laporan
-                'title'      => 'Update Penampakan: ' . $report->title,
+                'title'      => 'Komentar Baru: ' . $report->title,
                 'message'    => $notificationMessage, 
                 'type'       => 'update',
                 'related_id' => $report->slug, // Tetap gunakan slug untuk kemudahan navigasi di Flutter
@@ -81,7 +81,7 @@ class ReportUpdateController extends Controller
             if ($receiver && $receiver->fcm_token) {
                 $this->sendNotification(
                     $receiver->fcm_token, 
-                    'Update Penampakan: ' . $report->title,
+                    'Komentar Baru: ' . $report->title,
                     $notificationMessage,
                     ['type' => 'update', 'report_id' => $report->slug]
                 );
@@ -90,13 +90,13 @@ class ReportUpdateController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Info penampakan berhasil dikirim, menunggu moderasi.',
+            'message' => 'Komentar berhasil dikirim, menunggu moderasi.',
             'data'    => $update->load('user') 
         ], 201);
     }
 
     /**
-     * Ambil daftar penampakan untuk ditampilkan di layar "Status Real-time"
+     * Ambil daftar sighting untuk ditampilkan di layar "Status Real-time"
      * Jika dia pemilik laporan, dia bisa lihat yang statusnya 'pending' untuk divalidasi.
      */
     public function index($reportSlug)
@@ -122,7 +122,7 @@ class ReportUpdateController extends Controller
     }
 
     /**
-     * Pemilik laporan memvalidasi info penampakan (valid/invalid)
+     * Pemilik laporan memvalidasi info sighting (valid/invalid)
      */
     public function updateStatus(Request $request, $updateId)
     {
@@ -146,8 +146,8 @@ class ReportUpdateController extends Controller
         // Opsional: Kirim notif balik ke orang yang kasih info
         Notification::create([
             'user_id'    => $update->user_id,
-            'title'      => 'Info Penampakan Anda ' . ($request->status == 'valid' ? 'Divalidasi' : 'Ditolak'),
-            'message'    => 'Pemilik laporan telah memverifikasi info penampakan Anda di ' . $update->location_name,
+            'title'      => 'Komentar Anda ' . ($request->status == 'valid' ? 'Divalidasi' : 'Ditolak'),
+            'message'    => 'Pemilik laporan telah memverifikasi komentar Anda di ' . $update->location_name,
             'type'       => 'update_verification',
             'related_id' => $update->report->slug,
         ]);
@@ -157,21 +157,21 @@ class ReportUpdateController extends Controller
         if ($receiver && $receiver->fcm_token) {
             $this->sendNotification(
                 $receiver->fcm_token, 
-                'Info Penampakan: ' . ($request->status == 'valid' ? 'Divalidasi' : 'Ditolak'),
-                'Pemilik laporan telah memverifikasi info Anda di ' . $update->location_name,
+                'Komentar: ' . ($request->status == 'valid' ? 'Divalidasi' : 'Ditolak'),
+                'Pemilik laporan telah memverifikasi komentar Anda di ' . $update->location_name,
                 ['type' => 'update_verification', 'report_id' => $update->report->slug]
             );
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Status penampakan berhasil diperbarui',
+            'message' => 'Status komentar berhasil diperbarui',
             'data'    => $update
         ]);
     }
 
     /**
-     * Menghapus info penampakan yang tidak valid
+     * Menghapus info sighting yang tidak valid
      */
     public function destroy($updateId)
     {
@@ -194,12 +194,12 @@ class ReportUpdateController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Info penampakan berhasil dihapus'
+            'message' => 'Komentar berhasil dihapus'
         ]);
     }
 
     /**
-     * Ambil penampakan (sightings) yang dibuat oleh user yang sedang login
+     * Ambil komentar (sightings) yang dibuat oleh user yang sedang login
      */
     public function mySightings()
     {

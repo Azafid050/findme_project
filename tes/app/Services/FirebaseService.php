@@ -31,7 +31,7 @@ class FirebaseService
     /**
      * Mengirim Notifikasi Push via FCM V1
      */
-    public function sendNotification($fcmToken, $title, $body, $data = [])
+    public function sendNotification($fcmToken, $title, $body, $data = [], $silent = false)
     {
         $accessToken = $this->getAccessToken();
         
@@ -46,29 +46,40 @@ class FirebaseService
 
         $url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
 
-        $payload = [
-            'message' => [
-                'token' => $fcmToken,
+        $message = [
+            'token' => $fcmToken,
+            'data' => array_map('strval', $data), // Pastikan semua data adalah string
+        ];
+
+        if (!$silent) {
+            $message['notification'] = [
+                'title' => $title,
+                'body' => $body,
+            ];
+            $message['android'] = [
+                'priority' => 'high',
                 'notification' => [
-                    'title' => $title,
-                    'body' => $body,
+                    'sound' => 'default',
+                    'channel_id' => 'findme_channel',
                 ],
-                'data' => array_map('strval', $data), // Pastikan semua data adalah string
-                'android' => [
-                    'priority' => 'high',
-                    'notification' => [
-                        'sound' => 'default',
-                        'channel_id' => 'findme_channel',
-                    ],
-                ],
-            ],
+            ];
+        } else {
+            // Jika muted/silent, tambahkan flag silent pada data, set prioritas normal, dan jangan sertakan objek notification
+            $message['data']['silent'] = 'true';
+            $message['android'] = [
+                'priority' => 'normal',
+            ];
+        }
+
+        $payload = [
+            'message' => $message,
         ];
 
         $response = Http::withToken($accessToken)
             ->post($url, $payload);
 
         if ($response->successful()) {
-            \Log::info("FCM Notification sent successfully to: $fcmToken");
+            \Log::info("FCM Notification sent successfully (silent: " . ($silent ? 'true' : 'false') . ") to: $fcmToken");
             return true;
         } else {
             \Log::error("FCM Notification failed: " . $response->body());

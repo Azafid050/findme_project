@@ -17,6 +17,13 @@ class FetchInbox extends InboxEvent {
   List<Object?> get props => [token];
 }
 
+class FetchVaultedInbox extends InboxEvent {
+  final String token;
+  FetchVaultedInbox(this.token);
+  @override
+  List<Object?> get props => [token];
+}
+
 class FetchNotifications extends InboxEvent {
   final String token;
   FetchNotifications(this.token);
@@ -117,6 +124,7 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
 
   InboxBloc({required this.inboxRepository}) : super(const InboxState()) {
     on<FetchInbox>(_onFetchInbox);
+    on<FetchVaultedInbox>(_onFetchVaultedInbox);
     on<FetchNotifications>(_onFetchNotifications);
     on<FetchUnreadCount>(_onFetchUnreadCount);
     on<MarkAllAsRead>(_onMarkAllAsRead);
@@ -129,7 +137,13 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
 
   Future<void> _onFetchInbox(FetchInbox event, Emitter<InboxState> emit) async {
     emit(state.copyWith(isInboxLoading: true));
-    final chats = await inboxRepository.getChatInbox(event.token);
+    final chats = await inboxRepository.getChatInbox(event.token, isVaulted: false);
+    emit(state.copyWith(chats: chats, isInboxLoading: false));
+  }
+
+  Future<void> _onFetchVaultedInbox(FetchVaultedInbox event, Emitter<InboxState> emit) async {
+    emit(state.copyWith(isInboxLoading: true));
+    final chats = await inboxRepository.getChatInbox(event.token, isVaulted: true);
     emit(state.copyWith(chats: chats, isInboxLoading: false));
   }
 

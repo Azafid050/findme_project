@@ -75,13 +75,30 @@ class _MyReportsPageState extends State<MyReportsPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(height: 40),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('FindMe', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              Text('Data Laporan', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              Icon(Icons.grid_view, color: Colors.white),
-            ],
+          SizedBox(
+            height: 48,
+            child: Stack(
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 10),
+                    child: Text('FindMe', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                  ),
+                ),
+                const Align(
+                  alignment: Alignment.center,
+                  child: Text('Data Laporan', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.grid_view, color: Colors.white),
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 15),
           Container(
@@ -109,27 +126,38 @@ class _MyReportsPageState extends State<MyReportsPage> {
     final filters = ['Aktif', 'Pending', 'Selesai'];
     return Container(
       height: 60,
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: filters.map((filter) {
           bool isSelected = _selectedStatus == filter;
-          return Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: ChoiceChip(
-              label: Text(filter),
-              selected: isSelected,
-              onSelected: (val) {
-                if (val) {
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: filter == filters.last ? 0 : 10),
+              child: GestureDetector(
+                onTap: () {
                   setState(() => _selectedStatus = filter);
                   _fetchMyReports();
-                }
-              },
-              selectedColor: const Color(0xFFD1D1D1),
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(color: isSelected ? Colors.black : Colors.grey),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                },
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFFE0E0E0) : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected ? Colors.transparent : Colors.grey.shade300,
+                    ),
+                  ),
+                  child: Text(
+                    filter,
+                    style: TextStyle(
+                      color: isSelected ? Colors.black87 : Colors.black54,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
             ),
           );
         }).toList(),

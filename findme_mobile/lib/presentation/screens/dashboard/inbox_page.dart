@@ -97,44 +97,58 @@ class _InboxPageState extends State<InboxPage> with SingleTickerProviderStateMix
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(height: 40),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('FindMe', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              const Text('Inbox Pesan', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              BlocBuilder<InboxBloc, InboxState>(
-                builder: (context, inboxState) {
-                  return Stack(
-                    children: [
-                      IconButton(
-                        icon: Icon(_isSelectionMode ? Icons.delete : Icons.notifications_none, color: Colors.white),
-                        onPressed: () {
-                          if (_isSelectionMode) {
-                            _showDeleteConfirm();
-                          } else {
-                            _tabController.animateTo(1);
-                          }
-                        },
-                      ),
-                      if (!_isSelectionMode && inboxState.unreadCount > 0)
-                        Positioned(
-                          right: 8,
-                          top: 8,
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white, width: 1.5),
-                            ),
-                            constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
+          SizedBox(
+            height: 48,
+            child: Stack(
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 10),
+                    child: Text('FindMe', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                  ),
+                ),
+                const Align(
+                  alignment: Alignment.center,
+                  child: Text('Inbox Pesan', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: BlocBuilder<InboxBloc, InboxState>(
+                    builder: (context, inboxState) {
+                      return Stack(
+                        children: [
+                          IconButton(
+                            icon: Icon(_isSelectionMode ? Icons.delete : Icons.notifications_none, color: Colors.white),
+                            onPressed: () {
+                              if (_isSelectionMode) {
+                                _showDeleteConfirm();
+                              } else {
+                                _tabController.animateTo(1);
+                              }
+                            },
                           ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
+                          if (!_isSelectionMode && inboxState.unreadCount > 0)
+                            Positioned(
+                              right: 8,
+                              top: 8,
+                              child: Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                ),
+                                constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 15),
           Container(

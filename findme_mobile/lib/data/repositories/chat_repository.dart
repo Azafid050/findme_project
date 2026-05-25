@@ -87,4 +87,50 @@ class ChatRepository {
       return false;
     }
   }
+
+  /// Ubah pengaturan privasi (Vault, Mute, Disappearing Messages)
+  Future<bool> updateChatPrivacy(
+    String token, {
+    required int reportId,
+    required int otherUserId,
+    bool? isVaulted,
+    String? vaultPin,
+    bool? isMuted,
+    int? disappearingDuration,
+  }) async {
+    try {
+      final Map<String, dynamic> data = {
+        'report_id': reportId,
+        'other_user_id': otherUserId,
+      };
+      if (isVaulted != null) data['is_vaulted'] = isVaulted;
+      if (vaultPin != null) data['vault_pin'] = vaultPin;
+      if (isMuted != null) data['is_muted'] = isMuted;
+      if (disappearingDuration != null) data['disappearing_duration'] = disappearingDuration;
+
+      final response = await _dio.post(
+        '/chats/privacy',
+        data: data,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.data['success'] == true;
+    } catch (e) {
+      print('DEBUG updateChatPrivacy error: $e');
+      return false;
+    }
+  }
+
+  /// Menghapus pesan tunggal (unsend)
+  Future<bool> deleteSingleMessage(String token, int messageId) async {
+    try {
+      final response = await _dio.delete(
+        '/chats/message/$messageId',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.data['success'] == true;
+    } catch (e) {
+      print('DEBUG deleteSingleMessage error: $e');
+      return false;
+    }
+  }
 }

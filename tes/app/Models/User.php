@@ -28,6 +28,7 @@ class User extends Authenticatable
         'otp_code',        // Tambahin ini
         'otp_expires_at',  // Tambahin ini
         'otp_method',
+        'google_id',
     ];
 
     /**
@@ -44,7 +45,7 @@ class User extends Authenticatable
     /**
      * Otomatis melampirkan link avatar saat data user dipanggil
      */
-    protected $appends = ['avatar_url'];
+    protected $appends = ['avatar_url', 'has_password'];
 
     protected function casts(): array
     {
@@ -54,6 +55,14 @@ class User extends Authenticatable
             'is_banned' => 'boolean',
             'otp_expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * ACCESSOR: Cek apakah user punya password
+     */
+    public function getHasPasswordAttribute()
+    {
+        return !is_null($this->password);
     }
 
     /**
@@ -73,6 +82,10 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute()
     {
         if ($this->avatar) {
+            // Jika avatar sudah merupakan URL (seperti dari Google), kembalikan langsung
+            if (filter_var($this->avatar, FILTER_VALIDATE_URL)) {
+                return $this->avatar;
+            }
             return asset('storage/' . $this->avatar);
         }
 

@@ -20,6 +20,11 @@ class Chat extends Model
         'is_read',
         'deleted_at_sender',
         'deleted_at_receiver',
+        'is_vaulted',
+        'vault_pin',
+        'is_muted',
+        'disappearing_duration',
+        'is_deleted',
     ];
 
     /**
@@ -51,6 +56,9 @@ class Chat extends Model
      */
     protected $casts = [
         'is_read' => 'boolean',
+        'is_vaulted' => 'boolean',
+        'is_muted' => 'boolean',
+        'is_deleted' => 'boolean',
     ];
 
     protected $appends = ['image_url', 'audio_url'];

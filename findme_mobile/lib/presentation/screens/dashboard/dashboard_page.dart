@@ -10,6 +10,7 @@ import '../../widgets/category_item.dart';
 import '../../widgets/report_card.dart';
 import '../../widgets/report_grid_card.dart';
 import 'report_detail_screen.dart';
+import 'chat_screen.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -148,13 +149,13 @@ class _DashboardPageState extends State<DashboardPage> {
                                   children: [
                                     Text(
                                       'Hallo $name,',
-                                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                                      style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     const Text(
                                       'Ingin Cari Barang, Orang, Atau Hewan?',
-                                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: Colors.black87, fontSize: 11),
+                                      maxLines: 2,
                                     ),
                                   ],
                                 ),
@@ -167,7 +168,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             return Stack(
                               children: [
                                 IconButton(
-                                  icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 28),
+                                  icon: const Icon(Icons.notifications, color: Colors.black, size: 28),
                                   onPressed: () {
                                     context.read<NavigationCubit>().setTab(1); // Navigate to Inbox
                                   },
@@ -203,14 +204,17 @@ class _DashboardPageState extends State<DashboardPage> {
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))],
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _onSearchChanged,
-                    decoration: const InputDecoration(
-                      hintText: 'Cari laporan...',
-                      hintStyle: TextStyle(color: Colors.grey, fontSize: 16),
-                      icon: Icon(Icons.search, color: Color(0xFF00CCFF)),
-                      border: InputBorder.none,
+                  child: Center(
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      decoration: const InputDecoration(
+                        hintText: 'Search',
+                        hintStyle: TextStyle(color: Color(0xFF1A1A40), fontSize: 16, fontWeight: FontWeight.w600),
+                        prefixIcon: Icon(Icons.search, color: Color(0xFF1A1A40)),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 15),
+                      ),
                     ),
                   ),
                 ),
@@ -228,7 +232,7 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Categorys Shortcut', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40))),
+          const Text('Category Shortcut', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A1A40))),
           const SizedBox(height: 16),
           BlocBuilder<ReportBloc, ReportState>(
             builder: (context, state) {
@@ -250,6 +254,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ...state.categories.map((cat) => CategoryItem(
                       title: cat.name,
                       icon: _getIconForCategory(cat.slug),
+                      imageUrl: _getImageUrlForCategory(cat.slug),
                       isSelected: state.selectedCategory == cat.slug,
                       onTap: () {
                         context.read<ReportBloc>().add(FetchReports(category: cat.slug, search: _searchController.text));
@@ -265,6 +270,23 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  String? _getImageUrlForCategory(String slug) {
+    String s = slug.toLowerCase();
+    if (s.contains('person') || s.contains('orang')) {
+      return 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80';
+    }
+    if (s.contains('animal') || s.contains('hewan')) {
+      return 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=150&auto=format&fit=crop&q=80';
+    }
+    if (s.contains('electronics') || s.contains('elektronik')) {
+      return 'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=150&auto=format&fit=crop&q=80';
+    }
+    if (s.contains('vehicle') || s.contains('kendaraan')) {
+      return 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=150&auto=format&fit=crop&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=150&auto=format&fit=crop&q=80';
+  }
+
   IconData _getIconForCategory(String slug) {
     String s = slug.toLowerCase();
     if (s.contains('person') || s.contains('orang')) return Icons.person;
@@ -275,6 +297,12 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildMainFeed() {
+    final authState = context.read<AuthBloc>().state;
+    int? currentUserId;
+    if (authState is AuthAuthenticated) {
+      currentUserId = authState.user.id;
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -340,6 +368,20 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                       );
                     },
+                    onChatTap: () {
+                      if (currentUserId != null && report.userId == currentUserId) {
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => ReportDetailScreen(report: report)));
+                      } else {
+                        if (report.user != null) {
+                          Navigator.push(context, MaterialPageRoute(builder: (context) => ChatScreen(report: report, otherUser: report.user!)));
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Data pembuat laporan tidak ditemukan.')));
+                        }
+                      }
+                    },
+                    onShareTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fitur share link akan segera hadir.')));
+                    },
                   )).toList(),
                 );
               } else {
@@ -350,7 +392,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     crossAxisCount: 2,
                     crossAxisSpacing: 16,
                     mainAxisSpacing: 16,
-                    childAspectRatio: 0.7,
+                    childAspectRatio: 0.63,
                   ),
                   itemCount: state.reports.length,
                   itemBuilder: (context, index) {
@@ -370,13 +412,27 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                         );
                       },
+                      onChatTap: () {
+                        if (currentUserId != null && report.userId == currentUserId) {
+                          Navigator.push(context, MaterialPageRoute(builder: (context) => ReportDetailScreen(report: report)));
+                        } else {
+                          if (report.user != null) {
+                            Navigator.push(context, MaterialPageRoute(builder: (context) => ChatScreen(report: report, otherUser: report.user!)));
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Data pembuat laporan tidak ditemukan.')));
+                          }
+                        }
+                      },
+                      onShareTap: () {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fitur share link akan segera hadir.')));
+                      },
                     );
                   },
                 );
               }
             },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 100),
         ],
       ),
     );

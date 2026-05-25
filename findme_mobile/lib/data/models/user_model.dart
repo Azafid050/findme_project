@@ -7,6 +7,8 @@ class User extends Equatable {
   final String? avatar;
   final String? avatarUrl;
   final String? phoneNumber;
+  final String? googleId;
+  final bool hasPassword;
   final int? reportsCount;
   final int? reportUpdatesCount;
 
@@ -17,6 +19,8 @@ class User extends Equatable {
     this.avatar,
     this.avatarUrl,
     this.phoneNumber,
+    this.googleId,
+    this.hasPassword = false,
     this.reportsCount,
     this.reportUpdatesCount,
   });
@@ -29,6 +33,8 @@ class User extends Equatable {
       avatar: json['avatar'],
       avatarUrl: json['avatar_url'],
       phoneNumber: json['phone_number'],
+      googleId: json['google_id'],
+      hasPassword: json['has_password'] ?? false,
       reportsCount: json['reports_count'],
       reportUpdatesCount: json['report_updates_count'],
     );
@@ -42,13 +48,15 @@ class User extends Equatable {
       'avatar': avatar,
       'avatar_url': avatarUrl,
       'phone_number': phoneNumber,
+      'google_id': googleId,
+      'has_password': hasPassword,
       'reports_count': reportsCount,
       'report_updates_count': reportUpdatesCount,
     };
   }
 
   @override
-  List<Object?> get props => [id, name, email, avatar, avatarUrl, phoneNumber, reportsCount, reportUpdatesCount];
+  List<Object?> get props => [id, name, email, avatar, avatarUrl, phoneNumber, googleId, hasPassword, reportsCount, reportUpdatesCount];
 }
 
 class AuthResponse {
@@ -67,7 +75,7 @@ class AuthResponse {
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     var userData = json['user'] ?? json['data'];
     return AuthResponse(
-      success: json['success'],
+      success: json['success'] ?? false,
       message: json['message'] ?? '',
       token: json['token'],
       user: userData != null ? User.fromJson(userData) : null,

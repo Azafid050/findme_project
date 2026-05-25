@@ -6,6 +6,7 @@ import '../../../logic/blocs/auth/auth_bloc.dart';
 import '../../../data/models/chat_model.dart';
 import '../../../core/constants/app_constants.dart';
 import 'chat_screen.dart';
+import 'chat_vault_screen.dart';
 
 class InboxScreen extends StatefulWidget {
   const InboxScreen({super.key});
@@ -30,6 +31,56 @@ class _InboxScreenState extends State<InboxScreen> with SingleTickerProviderStat
     super.dispose();
   }
 
+  void _openChatVault(BuildContext context) {
+    final pinController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Chat Vault', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Masukkan 4 digit PIN untuk membuka vault:', style: TextStyle(fontSize: 13, color: Colors.grey)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: pinController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 4,
+              decoration: const InputDecoration(
+                hintText: 'PIN Vault',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+          TextButton(
+            onPressed: () {
+              final pin = pinController.text.trim();
+              if (pin.length == 4) {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChatVaultScreen(vaultPin: pin),
+                  ),
+                ).then((_) => _fetchData()); // Refresh ketika kembali
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('PIN harus 4 digit!')),
+                );
+              }
+            },
+            child: const Text('Buka'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _fetchData() {
     final authState = context.read<AuthBloc>().state;
     if (authState is AuthAuthenticated) {
@@ -47,6 +98,13 @@ class _InboxScreenState extends State<InboxScreen> with SingleTickerProviderStat
         backgroundColor: const Color(0xFF00CCFF),
         elevation: 0,
         automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.lock_outline_rounded, color: Colors.white),
+            onPressed: () => _openChatVault(context),
+          ),
+          const SizedBox(width: 8),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,

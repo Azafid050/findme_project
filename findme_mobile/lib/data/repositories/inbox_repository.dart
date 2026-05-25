@@ -6,10 +6,11 @@ import '../../core/constants/app_constants.dart';
 class InboxRepository {
   final Dio _dio = Dio();
 
-  Future<List<ChatModel>> getChatInbox(String token) async {
+  Future<List<ChatModel>> getChatInbox(String token, {bool isVaulted = false}) async {
     try {
       final response = await _dio.get(
         '${AppConstants.baseUrl}/chats/inbox',
+        queryParameters: {'is_vaulted': isVaulted ? 1 : 0},
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       if (response.data['success']) {
@@ -88,6 +89,48 @@ class InboxRepository {
           'report_id': reportId,
           'other_user_id': otherUserId,
         },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.data['success'] == true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<bool> updateChatPrivacy(
+    String token, {
+    required int reportId,
+    required int otherUserId,
+    bool? isVaulted,
+    String? vaultPin,
+    bool? isMuted,
+    int? disappearingDuration,
+  }) async {
+    try {
+      final Map<String, dynamic> data = {
+        'report_id': reportId,
+        'other_user_id': otherUserId,
+      };
+      if (isVaulted != null) data['is_vaulted'] = isVaulted;
+      if (vaultPin != null) data['vault_pin'] = vaultPin;
+      if (isMuted != null) data['is_muted'] = isMuted;
+      if (disappearingDuration != null) data['disappearing_duration'] = disappearingDuration;
+
+      final response = await _dio.post(
+        '${AppConstants.baseUrl}/chats/privacy',
+        data: data,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.data['success'] == true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<bool> deleteSingleMessage(String token, int messageId) async {
+    try {
+      final response = await _dio.delete(
+        '${AppConstants.baseUrl}/chats/message/$messageId',
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return response.data['success'] == true;
